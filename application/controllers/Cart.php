@@ -72,12 +72,11 @@ class Cart extends CI_Controller {
         }
         
         if ($this->input->post()) {
-            $current_batch = $this->Settings_model->get_setting('current_batch_date');
             $pesanan_data = array(
                 'nama_customer' => $this->input->post('nama'),
                 'no_hp' => $this->input->post('no_hp'),
                 'total_harga' => array_sum(array_column($cart, 'subtotal')),
-                'batch_date' => $current_batch ?: NULL
+                'metode_pembayaran' => $this->input->post('metode_pembayaran')
             );
             
             $pesanan_id = $this->Produk_model->insert_pesanan($pesanan_data);
@@ -104,7 +103,6 @@ class Cart extends CI_Controller {
 
     public function payment($pesanan_id) {
         $data['pesanan_id'] = $pesanan_id;
-        $data['batch_date'] = $this->Settings_model->get_setting('current_batch_date');
         $data['admin_whatsapp'] = $this->Settings_model->get_setting('admin_whatsapp');
         $data['donasi_per_unit'] = $this->Settings_model->get_setting('donasi_per_unit');
         $data['pesanan_detail'] = $this->get_pesanan_detail($pesanan_id);

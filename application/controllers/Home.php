@@ -71,4 +71,24 @@ class Home extends CI_Controller {
         $data['produk'] = $this->Produk_model->get_by_toko($toko_id);
         $this->load->view('toko_detail', $data);
     }
+    
+    public function download_catalog() {
+        $this->db->order_by('uploaded_at', 'DESC');
+        $this->db->limit(1);
+        $catalog = $this->db->get('catalog')->row_array();
+        
+        if ($catalog) {
+            $file_path = FCPATH . 'uploads/catalog/' . $catalog['filename'];
+            if (file_exists($file_path)) {
+                $this->load->helper('download');
+                force_download($catalog['original_name'], file_get_contents($file_path));
+            } else {
+                $this->session->set_flashdata('error', 'File katalog tidak ditemukan');
+                redirect('/');
+            }
+        } else {
+            $this->session->set_flashdata('error', 'Belum ada katalog yang tersedia');
+            redirect('/');
+        }
+    }
 }

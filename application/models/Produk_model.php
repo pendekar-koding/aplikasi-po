@@ -64,6 +64,7 @@ class Produk_model extends CI_Model {
         $this->db->join('varian v', 'dp.varian_id = v.id');
         $this->db->join('produk p', 'v.produk_id = p.id');
         $this->db->where('p.toko_id', $toko_id);
+        $this->db->where('ps.deleted', FALSE);
         $this->db->group_by('ps.id');
         $this->db->order_by('ps.created_at', 'DESC');
         return $this->db->get()->result_array();
@@ -77,25 +78,27 @@ class Produk_model extends CI_Model {
         return $this->db->count_all('pesanan');
     }
     
-    public function count_pesanan_by_batch($batch_date) {
-        $this->db->where('batch_date', $batch_date);
-        return $this->db->count_all_results('pesanan');
+    public function soft_delete_all_pesanan() {
+        $this->db->update('pesanan', array('deleted' => TRUE));
+        return $this->db->affected_rows();
     }
 
     public function get_all_pesanan() {
         $this->db->select('ps.*');
         $this->db->from('pesanan ps');
+        $this->db->where('ps.deleted', FALSE);
         $this->db->order_by('ps.created_at', 'DESC');
         return $this->db->get()->result_array();
     }
 
     public function get_all_pesanan_detail() {
-        $this->db->select('ps.id as pesanan_id, ps.nama_customer, ps.no_hp, ps.total_harga, ps.status, ps.created_at as tanggal_pesan, t.nama as toko_nama, p.nama as produk_nama, v.nama as varian_nama, dp.jumlah, dp.harga');
+        $this->db->select('ps.id as pesanan_id, ps.nama_customer, ps.no_hp, ps.metode_pembayaran, ps.total_harga, ps.status, ps.created_at as tanggal_pesan, t.nama as toko_nama, p.nama as produk_nama, v.nama as varian_nama, dp.jumlah, dp.harga, dp.catatan');
         $this->db->from('pesanan ps');
         $this->db->join('detail_pesanan dp', 'ps.id = dp.pesanan_id');
         $this->db->join('varian v', 'dp.varian_id = v.id');
         $this->db->join('produk p', 'v.produk_id = p.id');
         $this->db->join('toko t', 'p.toko_id = t.id');
+        $this->db->where('ps.deleted', FALSE);
         $this->db->order_by('ps.created_at', 'DESC');
         return $this->db->get()->result_array();
     }

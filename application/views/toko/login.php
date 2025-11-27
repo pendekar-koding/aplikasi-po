@@ -29,19 +29,6 @@
                                 <p class="text-muted">Masuk untuk mengelola produk dan pesanan</p>
                             </div>
                             
-                            <!-- Demo Info -->
-                            <div class="alert alert-info d-flex align-items-start mb-4">
-                                <i class="bi bi-info-circle me-2 mt-1"></i>
-                                <div>
-                                    <strong>Demo Account:</strong><br>
-                                    <small>
-                                        <strong>Admin:</strong> <code>admin</code> | <code>admin123</code><br>
-                                        <strong>Toko:</strong> <code>warung1</code> | <code>123456</code><br>
-                                        <strong>Toko:</strong> <code>toko_kue</code> | <code>123456</code>
-                                    </small>
-                                </div>
-                            </div>
-                            
                             <!-- Error Message -->
                             <?php if (isset($error)): ?>
                                 <div class="alert alert-danger d-flex align-items-center mb-4">

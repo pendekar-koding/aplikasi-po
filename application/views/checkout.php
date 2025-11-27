@@ -89,11 +89,45 @@
                                 </div>
                             </div>
                             
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Metode Pembayaran <span class="text-danger">*</span></label>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="form-check border rounded p-3">
+                                            <input class="form-check-input" type="radio" name="metode_pembayaran" id="cod" value="COD">
+                                            <label class="form-check-label w-100" for="cod">
+                                                <div class="d-flex align-items-center">
+                                                    <i class="bi bi-cash-coin text-success me-2" style="font-size: 1.5rem;"></i>
+                                                    <div>
+                                                        <strong>COD (Cash on Delivery)</strong>
+                                                        <div class="small text-muted">Bayar saat pengambilan</div>
+                                                    </div>
+                                                </div>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-check border rounded p-3">
+                                            <input class="form-check-input" type="radio" name="metode_pembayaran" id="qris" value="QRIS">
+                                            <label class="form-check-label w-100" for="qris">
+                                                <div class="d-flex align-items-center">
+                                                    <i class="bi bi-qr-code text-primary me-2" style="font-size: 1.5rem;"></i>
+                                                    <div>
+                                                        <strong>QRIS</strong>
+                                                        <div class="small text-muted">Scan QR untuk bayar</div>
+                                                    </div>
+                                                </div>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
                             <div class="d-grid gap-2 d-md-flex justify-content-md-end">
                                 <a href="<?= base_url('cart/view') ?>" class="btn btn-outline-secondary">
                                     <i class="bi bi-arrow-left me-2"></i>Kembali
                                 </a>
-                                <button type="submit" class="btn btn-success btn-lg">
+                                <button type="submit" class="btn btn-success btn-lg" id="submitBtn">
                                     <i class="bi bi-credit-card me-2"></i>Lanjut ke Pembayaran
                                 </button>
                             </div>
@@ -104,6 +138,114 @@
         </div>
     </div>
 
+    <!-- Payment Method Modal -->
+    <div class="modal fade" id="paymentModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Konfirmasi Pembayaran</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="modalBody">
+                    <!-- Content will be filled by JavaScript -->
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="button" class="btn btn-success" id="confirmPayment">Konfirmasi Pesanan</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.getElementById('submitBtn').addEventListener('click', function(e) {
+            e.preventDefault();
+            
+            const form = document.querySelector('form');
+            const nama = form.nama.value;
+            const no_hp = form.no_hp.value;
+            const metode = form.metode_pembayaran.value;
+            
+            if (!nama || !no_hp) {
+                alert('Harap lengkapi nama dan nomor HP!');
+                return;
+            }
+            
+            if (!metode) {
+                alert('Harap pilih metode pembayaran!');
+                return;
+            }
+            
+            // Show confirmation modal
+            let modalContent = `
+                <div class="text-start mb-3">
+                    <h6><i class="bi bi-person me-2"></i>Data Customer:</h6>
+                    <div class="small">
+                        <strong>Nama:</strong> ${nama}<br>
+                        <strong>No HP:</strong> ${no_hp}<br>
+                        <strong>Metode Pembayaran:</strong> ${metode}
+                    </div>
+                </div>
+                
+                <div class="text-start mb-3">
+                    <h6><i class="bi bi-cart me-2"></i>Detail Pesanan:</h6>
+                    <div class="small">
+                        <?php 
+                        $grouped_cart = array();
+                        foreach ($cart as $item) {
+                            $grouped_cart[$item['toko_nama']][] = $item;
+                        }
+                        foreach ($grouped_cart as $toko_nama => $items): 
+                        ?>
+                        <div class="mb-2">
+                            <strong class="text-primary"><?= htmlspecialchars($toko_nama) ?></strong>
+                            <?php foreach ($items as $item): ?>
+                            <div class="d-flex justify-content-between">
+                                <span>• <?= htmlspecialchars($item['produk_nama']) ?> - <?= htmlspecialchars($item['varian_nama']) ?> (<?= $item['jumlah'] ?>x)</span>
+                                <span>Rp <?= number_format($item['subtotal'], 0, ',', '.') ?></span>
+                            </div>
+                            <?php endforeach; ?>
+                        </div>
+                        <?php endforeach; ?>
+                        <hr>
+                        <div class="d-flex justify-content-between">
+                            <strong>Total Pembayaran:</strong>
+                            <strong class="text-success">Rp <?= number_format($total, 0, ',', '.') ?></strong>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            if (metode === 'COD') {
+                modalContent += `
+                    <div class="text-center">
+                        <i class="bi bi-cash-coin text-success" style="font-size: 2rem;"></i>
+                        <h6 class="mt-2">Cash on Delivery (COD)</h6>
+                        <div class="alert alert-info small">
+                            <strong>Catatan:</strong> Siapkan uang pas sejumlah <strong>Rp <?= number_format($total, 0, ',', '.') ?></strong>
+                        </div>
+                    </div>
+                `;
+            } else {
+                modalContent += `
+                    <div class="text-center">
+                        <i class="bi bi-qr-code text-primary" style="font-size: 2rem;"></i>
+                        <h6 class="mt-2">QRIS Payment</h6>
+                        <div class="alert alert-warning small">
+                            <strong>Penting:</strong> Lakukan pembayaran dalam 15 menit setelah pesanan dibuat.
+                        </div>
+                    </div>
+                `;
+            }
+            
+            document.getElementById('modalBody').innerHTML = modalContent;
+            new bootstrap.Modal(document.getElementById('paymentModal')).show();
+        });
+        
+        document.getElementById('confirmPayment').addEventListener('click', function() {
+            document.querySelector('form').submit();
+        });
+    </script>
 </body>
 </html>

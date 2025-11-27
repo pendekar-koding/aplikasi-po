@@ -108,28 +108,11 @@
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <div>
                                 <h5 class="mb-0"><i class="bi bi-receipt me-2"></i>Pesanan Masuk</h5>
-                                <?php if ($filter_batch): ?>
-                                    <small>Filter: <?= date('d/m/Y', strtotime($filter_batch)) ?></small>
-                                <?php endif; ?>
                             </div>
+                            <a href="<?= base_url('toko/pesanan') ?>" class="btn btn-light btn-sm">
+                                <i class="bi bi-table me-1"></i>Lihat Semua
+                            </a>
                         </div>
-                        <!-- Batch Filter -->
-                        <form method="GET" class="d-flex align-items-center gap-2">
-                            <label class="text-white mb-0 small">Filter Batch:</label>
-                            <select name="batch_date" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
-                                <option value="">Semua Batch</option>
-                                <?php foreach ($batch_dates as $batch): ?>
-                                    <option value="<?= $batch['batch_date'] ?>" <?= ($filter_batch == $batch['batch_date']) ? 'selected' : '' ?>>
-                                        <?= date('d/m/Y', strtotime($batch['batch_date'])) ?>
-                                    </option>
-                                <?php endforeach; ?>
-                            </select>
-                            <?php if ($filter_batch): ?>
-                                <a href="<?= base_url('toko/dashboard') ?>" class="btn btn-outline-light btn-sm">
-                                    <i class="bi bi-x"></i>
-                                </a>
-                            <?php endif; ?>
-                        </form>
                     </div>
                     <div class="card-body">
                         <?php if (empty($pesanan)): ?>
@@ -145,7 +128,14 @@
                                         <h6 class="fw-bold mb-1">#<?= str_pad($p['id'], 6, '0', STR_PAD_LEFT) ?> - <?= htmlspecialchars($p['nama_customer']) ?></h6>
                                         <div class="small text-muted">
                                             <i class="bi bi-phone me-1"></i><?= htmlspecialchars($p['no_hp']) ?><br>
-                                            <i class="bi bi-calendar me-1"></i><?= date('d/m/Y H:i', strtotime($p['created_at'])) ?>
+                                            <i class="bi bi-calendar me-1"></i><?= date('d/m/Y H:i', strtotime($p['created_at'])) ?><br>
+                                            <?php if ($p['metode_pembayaran'] == 'COD'): ?>
+                                                <span class="badge bg-success"><i class="bi bi-cash-coin me-1"></i>COD</span>
+                                            <?php elseif ($p['metode_pembayaran'] == 'QRIS'): ?>
+                                                <span class="badge bg-primary"><i class="bi bi-qr-code me-1"></i>QRIS</span>
+                                            <?php else: ?>
+                                                <span class="badge bg-secondary">Metode: -</span>
+                                            <?php endif; ?>
                                         </div>
                                     </div>
                                     <?php 

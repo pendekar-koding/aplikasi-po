@@ -46,24 +46,7 @@ class Toko extends CI_Controller {
         $toko_id = $this->session->userdata('toko_id');
         $data['produk'] = $this->Produk_model->get_by_toko($toko_id);
         
-        // Filter berdasarkan batch date
-        $filter_batch = $this->input->get('batch_date');
-        if ($filter_batch) {
-            $data['pesanan'] = $this->Produk_model->get_pesanan_by_batch($filter_batch, $toko_id);
-            $data['filter_batch'] = $filter_batch;
-        } else {
-            $current_batch = $this->Settings_model->get_setting('current_batch_date');
-            if ($current_batch) {
-                $data['pesanan'] = $this->Produk_model->get_pesanan_by_batch($current_batch, $toko_id);
-                $data['filter_batch'] = $current_batch;
-            } else {
-                $data['pesanan'] = $this->Produk_model->get_pesanan_by_toko($toko_id);
-                $data['filter_batch'] = null;
-            }
-        }
-        
-        $data['current_batch'] = $this->Settings_model->get_setting('current_batch_date');
-        $data['batch_dates'] = $this->get_available_batch_dates($toko_id);
+        $data['pesanan'] = $this->Produk_model->get_pesanan_by_toko($toko_id);
         $data['toko_status'] = $this->Toko_model->get_status($toko_id);
         
         $this->load->view('toko/dashboard', $data);
@@ -137,16 +120,28 @@ class Toko extends CI_Controller {
         }
     }
     
-    private function get_available_batch_dates($toko_id) {
-        $this->db->distinct();
-        $this->db->select('ps.batch_date');
+    public function pesanan() {
+        if (!$this->session->userdata('logged_in') || $this->session->userdata('role') != 'toko') {
+            redirect('toko/login');
+        }
+        
+        $toko_id = $this->session->userdata('toko_id');
+        $data['pesanan'] = $this->get_pesanan_detail_by_toko($toko_id);
+        $this->load->view('toko/pesanan', $data);
+    }
+    
+    private function get_pesanan_detail_by_toko($toko_id) {
+        $this->db->select('ps.id as pesanan_id, ps.nama_customer, ps.no_hp, ps.metode_pembayaran, ps.total_harga, ps.status, ps.created_at as tanggal_pesan, t.nama as toko_nama, p.nama as produk_nama, v.nama as varian_nama, dp.jumlah, dp.harga, dp.catatan');
         $this->db->from('pesanan ps');
         $this->db->join('detail_pesanan dp', 'ps.id = dp.pesanan_id');
         $this->db->join('varian v', 'dp.varian_id = v.id');
         $this->db->join('produk p', 'v.produk_id = p.id');
+        $this->db->join('toko t', 'p.toko_id = t.id');
         $this->db->where('p.toko_id', $toko_id);
-        $this->db->where('ps.batch_date IS NOT NULL');
-        $this->db->order_by('ps.batch_date', 'DESC');
+        $this->db->where('ps.deleted', FALSE);
+        $this->db->order_by('ps.created_at', 'DESC');
         return $this->db->get()->result_array();
     }
+    
+
 }

@@ -47,6 +47,9 @@ function generateWhatsAppLink($admin_whatsapp, $pesanan_id, $pesanan_detail) {
     <style>
         body { font-family: 'Inter', sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; }
         .qr-container { background: white; padding: 20px; border-radius: 15px; text-align: center; }
+        .qr-image { cursor: pointer; transition: transform 0.2s; }
+        .qr-image:hover { transform: scale(1.05); }
+        .modal-body { text-align: center; }
     </style>
 </head>
 <body>
@@ -82,15 +85,24 @@ function generateWhatsAppLink($admin_whatsapp, $pesanan_id, $pesanan_detail) {
                             <strong>ID Pesanan: #<?= str_pad($pesanan_id, 6, '0', STR_PAD_LEFT) ?></strong>
                         </div>
 
-                        <!-- QR Code Section -->
+                        <!-- Payment Method Section -->
+                        <?php if (!empty($pesanan_detail) && $pesanan_detail[0]['metode_pembayaran'] == 'QRIS'): ?>
                         <div class="qr-container mb-4">
                             <h5 class="mb-3">Scan QR Code untuk Pembayaran</h5>
-                            <img src="<?= base_url('assets/images/qr-dummy.png') ?>" alt="QR Code Pembayaran" class="img-fluid" style="max-width: 200px;">
-                            <p class="text-muted mt-3 small">
-                                <i class="bi bi-info-circle me-1"></i>
-                                QR Code ini adalah dummy untuk demo
+                            <img src="<?= base_url('assets/images/qr_alpaymart.jpg') ?>" alt="QR Code Pembayaran AlpayMart" class="img-fluid qr-image" style="max-width: 200px;" data-bs-toggle="modal" data-bs-target="#qrModal">
+                            <p class="text-muted mt-2 small">
+                                <i class="bi bi-zoom-in me-1"></i>Klik untuk memperbesar
                             </p>
                         </div>
+                        <?php elseif (!empty($pesanan_detail) && $pesanan_detail[0]['metode_pembayaran'] == 'COD'): ?>
+                        <div class="alert alert-success mb-4">
+                            <div class="text-center">
+                                <i class="bi bi-cash-coin" style="font-size: 3rem;"></i>
+                                <h5 class="mt-2">Cash on Delivery (COD)</h5>
+                                <p class="mb-0">Pembayaran dilakukan saat pengambilan pesanan</p>
+                            </div>
+                        </div>
+                        <?php endif; ?>
 
                         <!-- Order Details -->
                         <?php if (!empty($pesanan_detail)): ?>
@@ -148,13 +160,22 @@ function generateWhatsAppLink($admin_whatsapp, $pesanan_id, $pesanan_detail) {
 
                         <!-- Payment Instructions -->
                         <div class="alert alert-warning text-start">
-                            <h6><i class="bi bi-exclamation-triangle me-2"></i>Instruksi Pembayaran:</h6>
+                            <h6><i class="bi bi-exclamation-triangle me-2"></i>Instruksi:</h6>
+                            <?php if (!empty($pesanan_detail) && $pesanan_detail[0]['metode_pembayaran'] == 'QRIS'): ?>
                             <ol class="mb-0 small">
                                 <li>Scan QR Code menggunakan aplikasi e-wallet</li>
                                 <li>Pastikan nominal sesuai dengan total pesanan</li>
                                 <li>Selesaikan pembayaran</li>
                                 <li>Konfirmasi pembayaran pada admin Alpaymart</li>
                             </ol>
+                            <?php else: ?>
+                            <ol class="mb-0 small">
+                                <li>Siapkan uang pas sesuai total pesanan</li>
+                                <li>Datang pada tanggal pengambilan yang telah ditentukan</li>
+                                <li>Tunjukkan ID pesanan kepada petugas</li>
+                                <li>Lakukan pembayaran dan ambil pesanan</li>
+                            </ol>
+                            <?php endif; ?>
                         </div>
 
                         <!-- Action Buttons -->
@@ -178,6 +199,26 @@ function generateWhatsAppLink($admin_whatsapp, $pesanan_id, $pesanan_detail) {
         </div>
     </div>
 
+    <!-- QR Code Zoom Modal -->
+    <div class="modal fade" id="qrModal" tabindex="-1" aria-labelledby="qrModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="qrModalLabel">QR Code Pembayaran AlpayMart</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <img src="<?= base_url('assets/images/qr_alpaymart.jpg') ?>" alt="QR Code Pembayaran AlpayMart" class="img-fluid" id="qrImage">
+                </div>
+                <div class="modal-footer justify-content-center">
+                    <button type="button" class="btn btn-primary" onclick="downloadQR()">
+                        <i class="bi bi-download me-2"></i>Download QR Code
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script>
@@ -192,6 +233,13 @@ function generateWhatsAppLink($admin_whatsapp, $pesanan_id, $pesanan_detail) {
                 link.href = canvas.toDataURL();
                 link.click();
             });
+        }
+
+        function downloadQR() {
+            const link = document.createElement('a');
+            link.href = '<?= base_url('assets/images/qr_alpaymart.jpg') ?>';
+            link.download = 'qr_alpaymart.jpg';
+            link.click();
         }
     </script>
 </body>

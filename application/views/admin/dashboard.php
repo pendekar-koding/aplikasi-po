@@ -53,18 +53,11 @@
                 <?php endif; ?>
             </div>
             
-            <!-- Batch Date Setting -->
+            <!-- Delete All Orders -->
             <div class="mt-3">
-                <form method="POST" action="<?= base_url('admin/set_batch_date') ?>" class="d-inline-flex align-items-center gap-2">
-                    <label class="text-white mb-0">Tanggal Pengambilan:</label>
-                    <input type="date" name="batch_date" class="form-control form-control-sm" style="width: auto;" value="<?= $current_batch ?>" required>
-                    <button type="submit" class="btn btn-light btn-sm">
-                        <i class="bi bi-calendar-check me-1"></i>Set
-                    </button>
-                </form>
-                <?php if ($current_batch): ?>
-                    <small class="text-white d-block mt-1">Batch saat ini: <?= date('d/m/Y', strtotime($current_batch)) ?></small>
-                <?php endif; ?>
+                <button class="btn btn-danger btn-sm" onclick="confirmDeleteAll()">
+                    <i class="bi bi-trash me-1"></i>Hapus Semua Pesanan
+                </button>
             </div>
             
             <!-- WhatsApp Contact Setting -->
@@ -131,9 +124,6 @@
                 <div class="d-flex justify-content-between align-items-center mb-2">
                     <div>
                         <h5 class="mb-0"><i class="bi bi-receipt me-2"></i>Semua Pesanan</h5>
-                        <?php if ($filter_batch): ?>
-                            <small>Filter: <?= date('d/m/Y', strtotime($filter_batch)) ?></small>
-                        <?php endif; ?>
                     </div>
                     <div>
                         <a href="<?= base_url('admin/settings') ?>" class="btn btn-secondary btn-sm me-2">
@@ -142,31 +132,31 @@
                         <a href="<?= base_url('admin/users') ?>" class="btn btn-info btn-sm me-2">
                             <i class="bi bi-people me-1"></i>Kelola Users
                         </a>
+                        <a href="<?= base_url('admin/catalog') ?>" class="btn btn-success btn-sm me-2">
+                            <i class="bi bi-file-earmark me-1"></i>Katalog
+                        </a>
                         <a href="<?= base_url('register/toko') ?>" class="btn btn-warning btn-sm me-2">
                             <i class="bi bi-plus-circle me-1"></i>Daftar Toko
                         </a>
-                        <a href="<?= base_url('export/excel') ?>" class="btn btn-light btn-sm">
-                            <i class="bi bi-download me-1"></i>Export CSV
-                        </a>
+                        <div class="btn-group">
+                            <button type="button" class="btn btn-light btn-sm dropdown-toggle" data-bs-toggle="dropdown">
+                                <i class="bi bi-download me-1"></i>Export Excel
+                            </button>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="<?= base_url('export/by_order') ?>">
+                                    <i class="bi bi-receipt me-2"></i>Per Pesanan
+                                </a></li>
+                                <li><a class="dropdown-item" href="<?= base_url('export/by_store') ?>">
+                                    <i class="bi bi-shop me-2"></i>Ringkasan Per Toko
+                                </a></li>
+                                <li><a class="dropdown-item" href="<?= base_url('export/by_store_detail') ?>">
+                                    <i class="bi bi-list-ul me-2"></i>Detail Per Toko
+                                </a></li>
+                            </ul>
+                        </div>
                     </div>
                 </div>
-                <!-- Batch Filter -->
-                <form method="GET" class="d-flex align-items-center gap-2">
-                    <label class="text-white mb-0 small">Filter Batch:</label>
-                    <select name="batch_date" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
-                        <option value="">Semua Batch</option>
-                        <?php foreach ($batch_dates as $batch): ?>
-                            <option value="<?= $batch['batch_date'] ?>" <?= ($filter_batch == $batch['batch_date']) ? 'selected' : '' ?>>
-                                <?= date('d/m/Y', strtotime($batch['batch_date'])) ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                    <?php if ($filter_batch): ?>
-                        <a href="<?= base_url('admin/dashboard') ?>" class="btn btn-outline-light btn-sm">
-                            <i class="bi bi-x"></i>
-                        </a>
-                    <?php endif; ?>
-                </form>
+
             </div>
             <div class="card-body">
                 <?php if (empty($pesanan)): ?>
@@ -182,6 +172,7 @@
                                     <th>ID</th>
                                     <th>Customer</th>
                                     <th>No HP</th>
+                                    <th>Metode Bayar</th>
                                     <th>Total</th>
                                     <th>Status</th>
                                     <th>Tanggal</th>
@@ -194,6 +185,15 @@
                                     <td>#<?= str_pad($p['id'], 6, '0', STR_PAD_LEFT) ?></td>
                                     <td><?= htmlspecialchars($p['nama_customer']) ?></td>
                                     <td><?= htmlspecialchars($p['no_hp']) ?></td>
+                                    <td>
+                                        <?php if ($p['metode_pembayaran'] == 'COD'): ?>
+                                            <span class="badge bg-success"><i class="bi bi-cash-coin me-1"></i>COD</span>
+                                        <?php elseif ($p['metode_pembayaran'] == 'QRIS'): ?>
+                                            <span class="badge bg-primary"><i class="bi bi-qr-code me-1"></i>QRIS</span>
+                                        <?php else: ?>
+                                            <span class="badge bg-secondary">-</span>
+                                        <?php endif; ?>
+                                    </td>
                                     <td>Rp <?= number_format($p['total_harga'], 0, ',', '.') ?></td>
                                     <td><span class="status-badge status-<?= $p['status'] ?>"><?= ucfirst($p['status']) ?></span></td>
                                     <td><?= date('d/m/Y H:i', strtotime($p['created_at'])) ?></td>
@@ -219,6 +219,42 @@
         </div>
     </div>
 
+    <!-- Delete Confirmation Modal -->
+    <div class="modal fade" id="deleteModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title"><i class="bi bi-exclamation-triangle me-2"></i>Konfirmasi Hapus</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="text-center mb-3">
+                        <i class="bi bi-trash text-danger" style="font-size: 3rem;"></i>
+                    </div>
+                    <h6 class="text-center mb-3">PERINGATAN!</h6>
+                    <p class="text-center">Anda akan menghapus <strong>SEMUA PESANAN</strong> yang ada dalam sistem.</p>
+                    <div class="alert alert-warning">
+                        <strong>Catatan:</strong> Data pesanan akan dihapus secara soft delete dan masih dapat dipulihkan oleh developer jika diperlukan.
+                    </div>
+                    <p class="text-center text-muted">Apakah Anda yakin ingin melanjutkan?</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="bi bi-x-circle me-1"></i>Batal
+                    </button>
+                    <a href="<?= base_url('admin/delete_all_orders') ?>" class="btn btn-danger">
+                        <i class="bi bi-trash me-1"></i>Ya, Hapus Semua
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function confirmDeleteAll() {
+            new bootstrap.Modal(document.getElementById('deleteModal')).show();
+        }
+    </script>
 </body>
 </html>

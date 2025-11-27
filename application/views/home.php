@@ -33,8 +33,11 @@
                 </button>
             </form>
             
-            <!-- Cart Button -->
-            <div class="navbar-nav">
+            <!-- Catalog & Cart Buttons -->
+            <div class="navbar-nav d-flex flex-row gap-2">
+                <a class="nav-link text-white" href="<?= base_url('home/download_catalog') ?>" title="Download Katalog">
+                    <i class="bi bi-file-earmark-arrow-down fs-5"></i>
+                </a>
                 <a class="nav-link text-white position-relative" href="<?= base_url('cart/view') ?>">
                     <i class="bi bi-cart3 fs-5"></i>
                     <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-warning text-dark" id="cart-count" style="font-size: 0.7rem;">0</span>
@@ -107,7 +110,7 @@
     <!-- Footer -->
     <footer class="text-center text-white py-4" style="background: rgba(0,0,0,0.2);">
         <div class="container">
-            <p class="mb-1">&copy; 2024 AlpayMart - Membeli sama dengan berdonasi</p>
+            <p class="mb-1">&copy; 2025 AlpayMart - Membeli sama dengan berdonasi</p>
             <small class="text-light">Platform pre-order yang mendukung UMKM lokal</small>
         </div>
     </footer>

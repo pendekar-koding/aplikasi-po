@@ -18,32 +18,10 @@ class Admin extends CI_Controller {
         $data['total_toko'] = $this->Toko_model->count_toko();
         $data['total_produk'] = $this->Produk_model->count_all_produk();
         
-        $current_batch = $this->Settings_model->get_setting('current_batch_date');
-        if ($current_batch) {
-            $data['total_pesanan'] = $this->Produk_model->count_pesanan_by_batch($current_batch);
-        } else {
-            $data['total_pesanan'] = $this->Produk_model->count_all_pesanan();
-        }
-        
-        // Filter berdasarkan batch date
-        $filter_batch = $this->input->get('batch_date');
-        if ($filter_batch) {
-            $data['pesanan'] = $this->Produk_model->get_pesanan_by_batch($filter_batch);
-            $data['filter_batch'] = $filter_batch;
-        } else {
-            $current_batch = $this->Settings_model->get_setting('current_batch_date');
-            if ($current_batch) {
-                $data['pesanan'] = $this->Produk_model->get_pesanan_by_batch($current_batch);
-            } else {
-                $data['pesanan'] = $this->Produk_model->get_all_pesanan();
-            }
-            $data['filter_batch'] = $current_batch;
-        }
-        
+        $data['total_pesanan'] = $this->Produk_model->count_all_pesanan();
+        $data['pesanan'] = $this->Produk_model->get_all_pesanan();
         $data['po_status'] = $this->Settings_model->get_setting('po_status');
-        $data['current_batch'] = $this->Settings_model->get_setting('current_batch_date');
         $data['admin_whatsapp'] = $this->Settings_model->get_setting('admin_whatsapp');
-        $data['batch_dates'] = $this->get_available_batch_dates();
         
         $this->load->view('admin/dashboard', $data);
     }
@@ -100,16 +78,6 @@ class Admin extends CI_Controller {
         $current_status = $this->Settings_model->get_setting('po_status');
         $new_status = ($current_status == 'open') ? 'closed' : 'open';
         
-        // Jika mau buka PO, wajib set batch date dulu
-        if ($new_status == 'open') {
-            $current_batch = $this->Settings_model->get_setting('current_batch_date');
-            if (empty($current_batch)) {
-                $this->session->set_flashdata('error', 'Harap set tanggal pengambilan terlebih dahulu sebelum membuka Pre-Order!');
-                redirect('admin/dashboard');
-                return;
-            }
-        }
-        
         $this->Settings_model->update_setting('po_status', $new_status);
         
         $message = ($new_status == 'open') ? 'Pre-Order dibuka kembali' : 'Pre-Order ditutup';
@@ -118,14 +86,61 @@ class Admin extends CI_Controller {
         redirect('admin/dashboard');
     }
     
-    public function set_batch_date() {
-        if ($this->input->post()) {
-            $batch_date = $this->input->post('batch_date');
-            $this->Settings_model->update_setting('current_batch_date', $batch_date);
-            
-            $this->session->set_flashdata('success', 'Tanggal batch berhasil diset: ' . date('d/m/Y', strtotime($batch_date)));
-        }
+    public function delete_all_orders() {
+        $affected = $this->Produk_model->soft_delete_all_pesanan();
+        $this->session->set_flashdata('success', 'Berhasil menghapus ' . $affected . ' pesanan');
         redirect('admin/dashboard');
+    }
+    
+    public function catalog() {
+        $data['catalog'] = $this->get_current_catalog();
+        $this->load->view('admin/catalog', $data);
+    }
+    
+    public function upload_catalog() {
+        if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+            $upload_path = FCPATH . 'uploads/catalog/';
+            
+            if (!is_dir($upload_path)) {
+                mkdir($upload_path, 0777, true);
+            }
+            
+            $config['upload_path'] = $upload_path;
+            $config['allowed_types'] = 'jpg|jpeg|png|pdf';
+            $config['max_size'] = 5120;
+            $config['file_name'] = 'catalog_' . time();
+            
+            $this->load->library('upload', $config);
+            
+            if ($this->upload->do_upload('catalog_file')) {
+                $upload_data = $this->upload->data();
+                
+                $old_catalog = $this->get_current_catalog();
+                if ($old_catalog) {
+                    @unlink($upload_path . $old_catalog['filename']);
+                    $this->db->delete('catalog', array('id' => $old_catalog['id']));
+                }
+                
+                $catalog_data = array(
+                    'filename' => $upload_data['file_name'],
+                    'original_name' => $upload_data['orig_name'],
+                    'file_type' => $upload_data['file_type'],
+                    'file_size' => $upload_data['file_size']
+                );
+                
+                $this->db->insert('catalog', $catalog_data);
+                $this->session->set_flashdata('success', 'Katalog berhasil diupload');
+            } else {
+                $this->session->set_flashdata('error', strip_tags($this->upload->display_errors()));
+            }
+        }
+        redirect('admin/catalog');
+    }
+    
+    private function get_current_catalog() {
+        $this->db->order_by('uploaded_at', 'DESC');
+        $this->db->limit(1);
+        return $this->db->get('catalog')->row_array();
     }
     
     public function set_contact() {
@@ -188,8 +203,13 @@ class Admin extends CI_Controller {
     }
     
     public function delete_user($user_id) {
+        // Delete products and variants first
+        $this->db->query("DELETE v FROM varian v INNER JOIN produk p ON v.produk_id = p.id WHERE p.toko_id = ?", array($user_id));
+        $this->db->delete('produk', array('toko_id' => $user_id));
+        
+        // Delete user/toko
         $this->Toko_model->delete_user($user_id);
-        $this->session->set_flashdata('success', 'User berhasil dihapus');
+        $this->session->set_flashdata('success', 'Toko dan semua produknya berhasil dihapus');
         redirect('admin/users');
     }
     
@@ -216,13 +236,5 @@ class Admin extends CI_Controller {
         $this->load->view('admin/settings', $data);
     }
     
-    private function get_available_batch_dates() {
-        $this->db->distinct();
-        $this->db->select('batch_date');
-        $this->db->from('pesanan');
-        $this->db->where('batch_date IS NOT NULL');
-        $this->db->order_by('batch_date', 'DESC');
-        $query = $this->db->get();
-        return $query->result_array();
-    }
+
 }
